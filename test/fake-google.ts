@@ -1,5 +1,10 @@
 import { vi } from 'vitest';
-import type { CredentialResponse, IdConfiguration, PromptMomentNotification } from '../src/types';
+import type {
+  CredentialResponse,
+  GsiButtonConfiguration,
+  IdConfiguration,
+  PromptMomentNotification,
+} from '../src/types';
 
 /** A stand-in for google.accounts.id that records every call. */
 export function installFakeGoogle() {
@@ -14,7 +19,7 @@ export function installFakeGoogle() {
     }),
     cancel: vi.fn(),
     disableAutoSelect: vi.fn(),
-    renderButton: vi.fn((parent: HTMLElement) => {
+    renderButton: vi.fn((parent: HTMLElement, _options: GsiButtonConfiguration) => {
       parent.innerHTML = '<div role="button">Sign in with Google</div>';
     }),
     revoke: vi.fn((_hint: string, done?: (r: { successful: boolean }) => void) => done?.({ successful: true })),
@@ -38,7 +43,11 @@ export function installFakeGoogle() {
 
 /** An unsigned ID token with these claims (enough for decoding; never valid for verification). */
 export function fakeToken(claims: Record<string, unknown>): string {
-  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const enc = (o: unknown) => {
+    const bytes = new TextEncoder().encode(JSON.stringify(o));
+    const binary = Array.from(bytes, (b) => String.fromCharCode(b)).join('');
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
   return `${enc({ alg: 'RS256', typ: 'JWT' })}.${enc(claims)}.signature`;
 }
 

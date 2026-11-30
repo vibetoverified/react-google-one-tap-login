@@ -113,7 +113,7 @@ describe('useGoogleOneTapLogin', () => {
       return null;
     }
     render(<Probe />);
-    await waitFor(() => expect(seen.at(-1)).toBe(true));
+    await waitFor(() => expect(seen[seen.length - 1]).toBe(true));
     expect(seen[0]).toBe(false);
   });
 });
