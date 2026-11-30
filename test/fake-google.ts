@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 import type {
   CredentialResponse,
   GsiButtonConfiguration,
@@ -6,11 +6,28 @@ import type {
   PromptMomentNotification,
 } from '../src/types';
 
+type MomentListener = (n: PromptMomentNotification) => void;
+
+export interface FakeGoogle {
+  id: {
+    initialize: Mock<(c: IdConfiguration) => void>;
+    prompt: Mock<(listener?: MomentListener) => void>;
+    cancel: Mock<() => void>;
+    disableAutoSelect: Mock<() => void>;
+    renderButton: Mock<(parent: HTMLElement, options: GsiButtonConfiguration) => void>;
+    revoke: Mock<(hint: string, done?: (r: { successful: boolean }) => void) => void>;
+  };
+  /** Act like Google after the user picks an account. */
+  signIn(response: CredentialResponse): void;
+  moment(n: PromptMomentNotification): void;
+  readonly config: IdConfiguration | null;
+}
+
 /** A stand-in for google.accounts.id that records every call. */
-export function installFakeGoogle() {
+export function installFakeGoogle(): FakeGoogle {
   let config: IdConfiguration | null = null;
-  let momentListener: ((n: PromptMomentNotification) => void) | undefined;
-  const id = {
+  let momentListener: MomentListener | undefined;
+  const id: FakeGoogle['id'] = {
     initialize: vi.fn((c: IdConfiguration) => {
       config = c;
     }),
