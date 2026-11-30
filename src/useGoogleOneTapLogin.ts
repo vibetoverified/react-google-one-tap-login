@@ -1,82 +1,66 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  IUseGoogleOneTapLogin,
-  IGoogleCallbackResponse,
-  IGoogleEndPointResponse,
-} from './types';
-import useScript from './useScript';
+  addCredentialListener,
+  cancel,
+  configKey,
+  handleCredential,
+  initialize,
+  loadGsiScript,
+  prompt,
+} from './core';
+import type { IUseGoogleOneTapLogin } from './types';
 
-const scriptFlag: string = '__googleOneTapScript__';
-const googleClientScriptURL: string = 'https://accounts.google.com/gsi/client';
-const oauthEndpointURL: string =
-  'https://oauth2.googleapis.com/tokeninfo?id_token=';
+/**
+ * Show Google One Tap. Same options as v1, plus `onCredential`, `onPromptMoment` and `scriptNonce`.
+ * Safe with server rendering (nothing runs until the component mounts in the browser) and StrictMode.
+ *
+ * Returns `{ ready }`: true once Google's script has loaded and been initialized.
+ */
+export function useGoogleOneTapLogin(options: IUseGoogleOneTapLogin): { ready: boolean } {
+  const { googleAccountConfigs, disabled = false, scriptNonce } = options;
+  const latest = useRef(options);
+  latest.current = options;
+  const [ready, setReady] = useState(false);
+  const key = googleAccountConfigs ? configKey(googleAccountConfigs) : '';
 
-function callback({
-  data,
-  onError,
-  onSuccess,
-}: {
-  data: IGoogleCallbackResponse;
-  onError?: IUseGoogleOneTapLogin['onError'];
-  onSuccess?: IUseGoogleOneTapLogin['onSuccess'];
-}) {
-  if (data?.credential) {
-    fetch(`${oauthEndpointURL}${data.credential}`)
-      .then((resp) => {
-        if (resp?.status === 200 && resp?.json) {
-          return resp.json();
-        } else {
-          if (onError) {
-            onError();
-          }
-          throw new Error('Something went wrong');
-        }
-      })
-      .then((resp: IGoogleEndPointResponse) => {
-        if (onSuccess) {
-          onSuccess(resp);
-        }
-      })
-      .catch((error) => {
-        if (onError) {
-          onError(error);
-        }
-        throw error;
-      });
-  }
-}
+  // Receive credentials (unless the config has its own callback, which Google calls directly).
+  useEffect(
+    () =>
+      addCredentialListener((response) => {
+        const { onSuccess, onCredential, onError } = latest.current;
+        handleCredential(response, { onSuccess, onCredential, onError });
+      }),
+    [],
+  );
 
-export function useGoogleOneTapLogin({
-  onError,
-  disabled,
-  onSuccess,
-  googleAccountConfigs,
-  disableCancelOnUnmount = false,
-}: IUseGoogleOneTapLogin) {
-  const script = useScript(googleClientScriptURL);
-  // Use the user's custom callback if they specified one; otherwise use the default one defined above:
-  const callbackToUse = googleAccountConfigs.callback
-    ? googleAccountConfigs.callback
-    : (data: IGoogleCallbackResponse) => callback({ data, onError, onSuccess });
-
+  // Load the script and initialize; again only when the config really changes.
   useEffect(() => {
-    if (!window?.[scriptFlag] && window.google && script === 'ready') {
-      window.google.accounts.id.initialize({
-        ...googleAccountConfigs,
-        callback: callbackToUse,
+    let alive = true;
+    setReady(false);
+    loadGsiScript({ nonce: scriptNonce })
+      .then(() => {
+        if (!alive) return;
+        initialize(latest.current.googleAccountConfigs);
+        setReady(true);
+      })
+      .catch((error: unknown) => {
+        if (alive) latest.current.onError?.(error instanceof Error ? error : String(error));
       });
-      window[scriptFlag] = true;
-    }
-    if (window?.[scriptFlag] && script === 'ready' && !disabled) {
-      window.google.accounts.id.prompt();
+    return () => {
+      alive = false;
+    };
+  }, [key, scriptNonce]);
 
-      return () => {
-        if (!disableCancelOnUnmount) {
-          window.google.accounts.id.cancel();
-        }
-      };
-    }
-  }, [script, window?.[scriptFlag], disabled]);
+  // Show the prompt while ready and not disabled; cancel it when disabled or unmounted.
+  useEffect(() => {
+    if (!ready || disabled) return;
+    prompt((notification) => latest.current.onPromptMoment?.(notification));
+    return () => {
+      // Turning `disabled` on always closes the prompt (for example once the user has signed in);
+      // `disableCancelOnUnmount` only keeps it open when the component unmounts.
+      if (latest.current.disabled || !latest.current.disableCancelOnUnmount) cancel();
+    };
+  }, [ready, disabled]);
 
-  return null;
+  return { ready };
 }

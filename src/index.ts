@@ -1,12 +1,19 @@
 import { memo } from 'react';
-import { IGoogleOneTapLogin } from './types';
+import type { IGoogleOneTapLogin } from './types';
 import { useGoogleOneTapLogin } from './useGoogleOneTapLogin';
 
-function GoogleOneTapLogin({ children = null, ...props }: IGoogleOneTapLogin) {
-  useGoogleOneTapLogin(props);
+/** v1 component: shows One Tap while mounted and renders its children unchanged. */
+function OneTap({ children = null, ...options }: IGoogleOneTapLogin) {
+  useGoogleOneTapLogin(options);
   return children;
 }
 
-export default memo(GoogleOneTapLogin);
+const GoogleOneTapLogin = memo(OneTap);
+GoogleOneTapLogin.displayName = 'GoogleOneTapLogin';
 
-export { useGoogleOneTapLogin };
+export default GoogleOneTapLogin;
+export { GoogleOneTapLogin, useGoogleOneTapLogin };
+export { GoogleSignInButton } from './GoogleSignInButton';
+export type { GoogleSignInButtonProps } from './GoogleSignInButton';
+export { decodeCredential, loadGsiScript, revoke, signOut, cancel } from './core';
+export type * from './types';
