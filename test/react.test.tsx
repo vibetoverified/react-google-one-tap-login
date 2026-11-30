@@ -55,6 +55,12 @@ describe('GoogleOneTapLogin (v1 API)', () => {
     expect(onPromptMoment).toHaveBeenCalledWith(n);
   });
 
+  it('prompts without a listener when onPromptMoment is not set (no FedCM warning)', async () => {
+    render(<GoogleOneTapLogin googleAccountConfigs={config} />);
+    await waitFor(() => expect(g.id.prompt).toHaveBeenCalled());
+    expect(g.id.prompt.mock.calls[0][0]).toBeUndefined();
+  });
+
   it("doesn't prompt while disabled, and closes the prompt when disabled turns on", async () => {
     const { rerender } = render(<GoogleOneTapLogin googleAccountConfigs={config} disabled />);
     await waitFor(() => expect(g.id.initialize).toHaveBeenCalled());

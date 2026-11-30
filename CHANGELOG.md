@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.1
+
+### Fixed
+- Google logged a FedCM warning ("prompt UI status methods ... may stop functioning when FedCM becomes mandatory") on every page with One Tap. The hook now passes a listener to `google.accounts.id.prompt()` only when you set `onPromptMoment`.
+
+### Changed
+- Tests run on Vitest 5 (dev only; `npm audit` is clean). CI runs on Node 22 and 24. The package still supports Node 18 and up.
+
 ## 2.0.0
 
 First release as `@vibetoverified/react-google-one-tap-login`. v1 was `react-google-one-tap-login`; its npm account was lost, so v2 has a new name. The full v1 history is kept in this repository.

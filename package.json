@@ -1,6 +1,6 @@
 {
   "name": "@vibetoverified/react-google-one-tap-login",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Google One Tap and the Sign in with Google button for React. FedCM-ready, safe with server rendering, and a one-line upgrade from react-google-one-tap-login v1 and react-google-login.",
   "keywords": [
     "react",

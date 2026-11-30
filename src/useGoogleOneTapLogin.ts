@@ -54,7 +54,12 @@ export function useGoogleOneTapLogin(options: IUseGoogleOneTapLogin): { ready: b
   // Show the prompt while ready and not disabled; cancel it when disabled or unmounted.
   useEffect(() => {
     if (!ready || disabled) return;
-    prompt((notification) => latest.current.onPromptMoment?.(notification));
+    // Pass a listener only when the app asked for one: Google logs a FedCM warning for any listener.
+    prompt(
+      latest.current.onPromptMoment
+        ? (notification) => latest.current.onPromptMoment?.(notification)
+        : undefined,
+    );
     return () => {
       // Turning `disabled` on always closes the prompt (for example once the user has signed in);
       // `disableCancelOnUnmount` only keeps it open when the component unmounts.
